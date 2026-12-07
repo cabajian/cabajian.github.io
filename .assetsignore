@@ -1,0 +1,3 @@
+# Files Cloudflare should not serve when it uploads the repo root as the site.
+.git
+tools
