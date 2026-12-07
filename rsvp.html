@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>RSVP · Becky &amp; Chris</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f3f5f5" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Libre+Bodoni:wght@500;600&family=Montserrat:wght@500;600&family=Mrs+Saint+Delafield&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* RSVP: find your party by last name + phone, then each guest accepts or
+         declines and, if coming, picks an appetizer, an entrée and two sides.
+         Replies go to a Google Apps Script bound to the guest-list sheet
+         (tools/rsvp/). With no endpoint set, or with ?demo, it runs against
+         made-up data so the page can be previewed locally. */
+      :root {
+        --paper: #f3f5f5;
+        --card: #ffffff;
+        --navy: #173a5c;
+        --navy-deep: #102c47;
+        --ink-soft: #4d6479;
+        --slate: #6e95a2;
+        --seaglass: #e1eaec;
+        --rule: rgba(23, 58, 92, 0.16);
+        --error: #a3402f;
+        --serif: "Libre Bodoni", "Bodoni 72", Didot, Georgia, serif;
+        --script: "Mrs Saint Delafield", "Snell Roundhand", cursive;
+        --sans: "Montserrat", system-ui, sans-serif;
+        --gutter: 18px;
+        --radius: 24px;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--navy);
+        font: 500 16px/1.6 var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3, p, ul, fieldset, legend { margin: 0; padding: 0; }
+      fieldset { border: 0; min-width: 0; }
+      ul { list-style: none; }
+      a { color: inherit; }
+      [hidden] { display: none !important; }
+      ::selection { background: var(--navy); color: #fff; }
+      :focus-visible { outline: 2px solid var(--slate); outline-offset: 3px; }
+
+      .eyebrow {
+        font: 600 0.68rem/1.4 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--slate);
+      }
+      .script {
+        font-family: var(--script);
+        font-weight: 400;
+        text-transform: none;
+        letter-spacing: 0;
+        color: var(--slate);
+        -webkit-text-stroke: 0.5px currentColor;
+      }
+
+      /* ============ FRAME ============ */
+      .top {
+        padding: calc(22px + env(safe-area-inset-top, 0px)) var(--gutter) 0;
+        text-align: center;
+      }
+      .top a {
+        font: 600 0.72rem/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        text-decoration: none;
+        color: var(--ink-soft);
+      }
+      .top a:hover { color: var(--navy); }
+      main { padding: 64px var(--gutter) 104px; }
+      .heading { text-align: center; max-width: 34rem; margin: 0 auto 40px; }
+      .heading h1 {
+        margin-top: 10px;
+        font: 500 clamp(2.4rem, 11vw, 3.6rem)/1.05 var(--serif);
+      }
+      .heading .script { font-size: 1.15em; }
+      .lede {
+        margin-top: 18px;
+        font-size: 1rem;
+        color: var(--ink-soft);
+        text-wrap: balance;
+      }
+      .step { max-width: 640px; margin: 0 auto; animation: rise 0.7s var(--ease) backwards; }
+      .card {
+        padding: 30px 22px;
+        border-radius: var(--radius);
+        background: var(--card);
+        box-shadow: 0 1px 0 var(--rule), 0 18px 40px -28px rgba(23, 58, 92, 0.5);
+      }
+      footer {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 28px var(--gutter) calc(32px + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--rule);
+        text-align: center;
+        font: 600 0.66rem/1.8 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+      footer span { display: block; }
+      footer .sep { display: none; }
+
+      /* ============ FIELDS & BUTTONS ============ */
+      .field + .field { margin-top: 22px; }
+      .field label { display: block; margin-bottom: 8px; }
+      .field input {
+        width: 100%;
+        padding: 15px 16px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--paper);
+        box-shadow: inset 0 0 0 1.5px var(--rule);
+        color: var(--navy);
+        font: 500 1.05rem/1.3 var(--sans); /* ≥16px so iOS doesn't zoom */
+        transition: box-shadow 0.2s ease;
+      }
+      .field input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--slate); background: #fff; }
+      .hint { margin-top: 8px; font-size: 0.85rem; color: var(--ink-soft); }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 17px 28px;
+        border: 0;
+        border-radius: 999px;
+        background: none;
+        color: var(--navy);
+        box-shadow: inset 0 0 0 1.5px var(--navy);
+        font: 600 0.74rem/1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+      }
+      .btn:hover { background: var(--navy); color: #fff; }
+      .btn.primary { background: var(--navy); color: #fff; }
+      .btn.primary:hover { background: var(--navy-deep); }
+      .btn.wide { width: 100%; margin-top: 30px; }
+      .btn[aria-busy="true"] { opacity: 0.6; pointer-events: none; }
+      .btn[aria-busy="true"]::after {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      .error {
+        margin-top: 18px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: rgba(163, 64, 47, 0.08);
+        color: var(--error);
+        font-size: 0.92rem;
+      }
+      .error:empty { display: none; }
+
+      /* ============ PARTY FORM ============ */
+      .notice {
+        margin-bottom: 28px;
+        padding: 16px 20px;
+        border-radius: 16px;
+        background: var(--seaglass);
+        text-align: center;
+        font-size: 0.95rem;
+        color: var(--ink-soft);
+      }
+      .guest + .guest { margin-top: 20px; }
+      .guest > legend {
+        float: left; /* lets the legend sit inside the card's padding */
+        width: 100%;
+        margin-bottom: 22px; /* a margin on the next element would collapse into the float */
+        font: 500 clamp(1.6rem, 7vw, 2rem)/1.15 var(--serif);
+      }
+      .guest > legend + * { clear: both; }
+      .guest.invalid { box-shadow: inset 0 0 0 2px var(--error), 0 18px 40px -28px rgba(23, 58, 92, 0.5); }
+
+      .attend {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .attend label {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 58px;
+        padding: 12px;
+        border-radius: 999px;
+        box-shadow: inset 0 0 0 1.5px var(--rule);
+        text-align: center;
+        font: 600 0.72rem/1.3 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .attend label:hover { box-shadow: inset 0 0 0 1.5px var(--navy); }
+      .attend label:has(:checked) { background: var(--navy); color: #fff; box-shadow: none; }
+      .attend label:has(:focus-visible) { outline: 2px solid var(--slate); outline-offset: 3px; }
+
+      /* Visually hidden native inputs keep keyboard + screen reader behaviour */
+      .attend input, .dish input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+        pointer-events: none;
+      }
+
+      .meal { margin-top: 8px; animation: rise 0.5s var(--ease) backwards; }
+      .course { margin-top: 30px; }
+      .course > legend { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; }
+      .course .count { font-weight: 600; letter-spacing: 0.12em; color: var(--ink-soft); }
+      .dishes { display: grid; gap: 10px; margin-top: 12px; }
+      .dish {
+        position: relative;
+        display: block;
+        padding: 16px 52px 16px 18px;
+        border-radius: 16px;
+        box-shadow: inset 0 0 0 1.5px var(--rule);
+        cursor: pointer;
+        transition: box-shadow 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+      }
+      .dish:hover { box-shadow: inset 0 0 0 1.5px var(--slate); }
+      .dish:has(:checked) { background: var(--seaglass); box-shadow: inset 0 0 0 2px var(--navy); }
+      .dish:has(:focus-visible) { outline: 2px solid var(--slate); outline-offset: 3px; }
+      .dish:has(:disabled) { opacity: 0.45; cursor: default; }
+      .dish:has(:disabled):hover { box-shadow: inset 0 0 0 1.5px var(--rule); }
+      .dish strong { display: block; font: 600 1.15rem/1.25 var(--serif); }
+      .dish span { display: block; margin-top: 4px; font-size: 0.9rem; line-height: 1.5; color: var(--ink-soft); }
+      /* Check mark in a circle at the top right */
+      .dish::after {
+        content: "";
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1.5px var(--rule);
+      }
+      .dish:has(:checked)::after {
+        box-shadow: none;
+        background: var(--navy)
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E")
+          center / 14px no-repeat;
+      }
+
+      /* ============ SUMMARY ============ */
+      .summary { display: grid; gap: 14px; }
+      .summary h3 { font: 500 1.5rem/1.2 var(--serif); }
+      .summary .status { margin-top: 4px; font-weight: 600; color: var(--slate); }
+      .summary dl { margin: 14px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; }
+      .summary dt { padding-top: 3px; }
+      .summary dd { margin: 0; }
+      .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+
+      @media (min-width: 760px) {
+        :root { --gutter: 32px; }
+        main { padding-block: 96px 152px; }
+        .card { padding: 40px 40px; }
+        footer span, footer .sep { display: inline; }
+      }
+
+      @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .step, .meal { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top"><a href="./">Becky &amp; Chris · June 12, 2027</a></header>
+
+    <main>
+      <div class="heading">
+        <p class="eyebrow">Portland, Maine</p>
+        <h1 tabindex="-1" id="title">Kindly <span class="script">reply</span></h1>
+        <p class="lede" id="lede">
+          Enter your last name and the phone number we have for you. Anyone in your party can reply for
+          everyone.
+        </p>
+      </div>
+
+      <!-- Step 1: find the party -->
+      <section class="step" id="find">
+        <form class="card" id="findForm" novalidate>
+          <div class="field">
+            <label class="eyebrow" for="last">Last name</label>
+            <input id="last" name="last" autocomplete="family-name" autocapitalize="words" spellcheck="false" required />
+          </div>
+          <div class="field">
+            <label class="eyebrow" for="phone">Phone number</label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(207) 555-0123" required />
+          </div>
+          <p class="error" id="findError" role="alert"></p>
+          <button class="btn primary wide" type="submit">Find my invitation</button>
+        </form>
+      </section>
+
+      <!-- Step 2: each guest's reply -->
+      <section class="step" id="reply" hidden>
+        <form id="replyForm" novalidate>
+          <p class="notice" id="replyNotice"></p>
+          <div id="guests"></div>
+          <p class="error" id="replyError" role="alert"></p>
+          <button class="btn primary wide" type="submit">Send our reply</button>
+        </form>
+      </section>
+
+      <!-- Step 3: thank you / read-only summary -->
+      <section class="step" id="done" hidden>
+        <div class="summary" id="summary"></div>
+        <p class="actions">
+          <button class="btn" type="button" id="editBtn">Change our reply</button>
+          <a class="btn" href="./">Back to the site</a>
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <span>Becky &amp; Chris</span><span class="sep" aria-hidden="true"> · </span><span>June 12, 2027 · Portland, Maine</span>
+    </footer>
+
+    <script>
+      // Apps Script web app URL (ends in /exec). See tools/rsvp/README.md.
+      const ENDPOINT = "";
+      const DEMO = !ENDPOINT || new URLSearchParams(location.search).has("demo");
+
+      const COURSES = [
+        { id: "appetizer", label: "Appetizer", pick: 1 },
+        { id: "entree", label: "Entrée", pick: 1 },
+        { id: "side", label: "Sides", pick: 2 },
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const title = $("title");
+      const lede = $("lede");
+      let creds = null; // { phone, last }
+      let data = null; // lookup result
+
+      function el(tag, attrs = {}, ...children) {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v === false || v == null) continue;
+          if (k === "class") node.className = v;
+          else node.setAttribute(k, v === true ? "" : v);
+        }
+        node.append(...children.flat().filter((c) => c != null));
+        return node;
+      }
+
+      const normPhone = (s) => {
+        let d = String(s).replace(/\D/g, "");
+        if (d.length === 11 && d[0] === "1") d = d.slice(1);
+        return d;
+      };
+      const firstNames = (guests) => {
+        const names = guests.map((g) => g.first);
+        return names.length < 3 ? names.join(" & ") : names.slice(0, -1).join(", ") + " & " + names.at(-1);
+      };
+      const fmtDate = (iso) =>
+        new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+
+      async function call(payload) {
+        if (DEMO) return demo(payload);
+        const res = await fetch(ENDPOINT, { method: "POST", body: JSON.stringify(payload) }); // text/plain: no preflight
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      }
+
+      function show(step) {
+        for (const id of ["find", "reply", "done"]) $(id).hidden = id !== step;
+        window.scrollTo({ top: 0 });
+        title.focus({ preventScroll: true });
+      }
+
+      function busy(btn, on) {
+        btn.setAttribute("aria-busy", on ? "true" : "false");
+      }
+
+      const MESSAGES = {
+        not_found:
+          "We couldn't find that combination. Use the last name and phone number of one person in your party, as on your invitation.",
+        busy: "Too many tries just now. Please wait a few minutes and try again.",
+        closed: "Replies are closed. Please reach out to us directly.",
+        network: "Something went wrong reaching our guest list. Please try again in a moment.",
+      };
+
+      /* ---------- step 1: find ---------- */
+      $("findForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const last = $("last").value.trim();
+        const phone = normPhone($("phone").value);
+        const err = $("findError");
+        err.textContent = "";
+        if (!last) return (err.textContent = "Enter your last name."), $("last").focus();
+        if (phone.length !== 10) return (err.textContent = "Enter a 10-digit phone number."), $("phone").focus();
+
+        const btn = e.submitter || e.target.querySelector("button");
+        busy(btn, true);
+        try {
+          const res = await call({ action: "lookup", phone, last });
+          if (!res.ok) return (err.textContent = MESSAGES[res.error] || MESSAGES.network);
+          creds = { phone, last };
+          data = res;
+          const replied = res.party.guests.some((g) => g.reply);
+          if (res.closed || replied) renderSummary(res.closed ? "closed" : "existing");
+          else renderForm();
+        } catch (x) {
+          console.error(x);
+          err.textContent = MESSAGES.network;
+        } finally {
+          busy(btn, false);
+        }
+      });
+
+      /* ---------- step 2: reply ---------- */
+      function renderForm() {
+        const { guests } = data.party;
+        lede.textContent = `Welcome, ${firstNames(guests)}! Let us know who can make it, and choose dinner for each guest who's coming.`;
+        const replied = guests.find((g) => g.reply)?.reply;
+        $("replyNotice").textContent = replied
+          ? `You can change your reply until ${fmtDate(data.deadline)}.`
+          : `Please reply by ${fmtDate(data.deadline)}.`;
+        $("replyError").textContent = "";
+        $("guests").replaceChildren(...guests.map(guestCard));
+        guests.forEach((_, i) => updateSides(i));
+        show("reply");
+      }
+
+      function guestCard(g, i) {
+        const r = g.reply || {};
+        const yes = r.attending === "yes";
+        const meal = el(
+          "div",
+          { class: "meal", hidden: !yes },
+          COURSES.map((c) => courseGroup(c, i, r))
+        );
+        return el(
+          "fieldset",
+          { class: "card guest", "data-i": i },
+          el("legend", {}, `${g.first} ${g.last}`),
+          el(
+            "div",
+            { class: "attend" },
+            el("label", {}, el("input", { type: "radio", name: `g${i}-attending`, value: "yes", checked: yes }), "Joyfully accepts"),
+            el("label", {}, el("input", { type: "radio", name: `g${i}-attending`, value: "no", checked: r.attending === "no" }), "Regretfully declines")
+          ),
+          meal
+        );
+      }
+
+      function courseGroup(course, i, reply) {
+        const chosen = course.pick === 1 ? [reply[course.id]] : reply.sides || [];
+        const type = course.pick === 1 ? "radio" : "checkbox";
+        return el(
+          "fieldset",
+          { class: "course" },
+          el(
+            "legend",
+            { class: "eyebrow" },
+            el("span", {}, course.label),
+            course.pick > 1 ? el("span", { class: "count", id: `g${i}-side-count` }) : null
+          ),
+          el(
+            "div",
+            { class: "dishes" },
+            data.menu[course.id].map((d) =>
+              el(
+                "label",
+                { class: "dish" },
+                el("input", { type, name: `g${i}-${course.id}`, value: d.name, checked: chosen.includes(d.name) }),
+                el("strong", {}, d.name),
+                d.description ? el("span", {}, d.description) : null
+              )
+            )
+          )
+        );
+      }
+
+      // Exactly two sides: once two are ticked, the rest are disabled.
+      function updateSides(i) {
+        const boxes = [...document.querySelectorAll(`input[name="g${i}-side"]`)];
+        const n = boxes.filter((b) => b.checked).length;
+        boxes.forEach((b) => (b.disabled = !b.checked && n >= 2));
+        const count = $(`g${i}-side-count`);
+        if (count) count.textContent = `Choose two · ${n} of 2`;
+      }
+
+      $("guests").addEventListener("change", (e) => {
+        const card = e.target.closest(".guest");
+        const i = card.dataset.i;
+        if (e.target.name === `g${i}-attending`) {
+          card.querySelector(".meal").hidden = e.target.value !== "yes";
+        }
+        if (e.target.name === `g${i}-side`) updateSides(i);
+        card.classList.remove("invalid");
+        $("replyError").textContent = "";
+      });
+
+      function collect() {
+        const out = [];
+        for (const [i, g] of data.party.guests.entries()) {
+          const card = document.querySelector(`.guest[data-i="${i}"]`);
+          const val = (name) => card.querySelector(`input[name="g${i}-${name}"]:checked`)?.value;
+          const attending = val("attending");
+          const sides = [...card.querySelectorAll(`input[name="g${i}-side"]:checked`)].map((b) => b.value);
+          const fail = (msg) => ({ error: msg, card });
+          if (!attending) return fail(`Let us know whether ${g.first} can make it.`);
+          if (attending === "yes") {
+            if (!val("appetizer")) return fail(`Choose an appetizer for ${g.first}.`);
+            if (!val("entree")) return fail(`Choose an entrée for ${g.first}.`);
+            if (sides.length !== 2) return fail(`Choose two sides for ${g.first}.`);
+          }
+          out.push(
+            attending === "yes"
+              ? { key: g.key, attending, appetizer: val("appetizer"), entree: val("entree"), sides }
+              : { key: g.key, attending }
+          );
+        }
+        return { guests: out };
+      }
+
+      $("replyForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = $("replyError");
+        err.textContent = "";
+        const result = collect();
+        if (result.error) {
+          result.card.classList.add("invalid");
+          result.card.scrollIntoView({ behavior: "smooth", block: "center" });
+          err.textContent = result.error;
+          return;
+        }
+        const btn = e.submitter || e.target.querySelector("button[type=submit]");
+        busy(btn, true);
+        try {
+          const res = await call({ action: "submit", ...creds, guests: result.guests });
+          if (!res.ok) return (err.textContent = res.message || MESSAGES[res.error] || MESSAGES.network);
+          // Reflect what was saved locally so the summary and "change" use it.
+          const now = new Date().toISOString();
+          for (const g of data.party.guests) {
+            const s = result.guests.find((x) => x.key === g.key);
+            g.reply = { attending: s.attending, appetizer: s.appetizer || "", entree: s.entree || "", sides: s.sides || [], updated: now };
+          }
+          renderSummary("sent");
+        } catch (x) {
+          console.error(x);
+          err.textContent = MESSAGES.network;
+        } finally {
+          busy(btn, false);
+        }
+      });
+
+      /* ---------- step 3: summary ---------- */
+      function renderSummary(mode) {
+        const { guests } = data.party;
+        const anyone = guests.some((g) => g.reply?.attending === "yes");
+        lede.textContent =
+          mode === "sent"
+            ? anyone
+              ? "Thank you! We can't wait to celebrate with you."
+              : "Thank you for letting us know. You'll be missed!"
+            : mode === "closed"
+              ? `Replies closed on ${fmtDate(data.deadline)}. If something has changed, please reach out to us directly.`
+              : `Welcome back, ${firstNames(guests)}! Here's the reply we have for you.`;
+        $("summary").replaceChildren(
+          ...guests.map((g) => {
+            const r = g.reply;
+            const status = !r ? "No reply yet" : r.attending === "yes" ? "Joyfully accepts" : "Regretfully declines";
+            return el(
+              "div",
+              { class: "card" },
+              el("h3", {}, `${g.first} ${g.last}`),
+              el("p", { class: "status" }, status),
+              r?.attending === "yes"
+                ? el(
+                    "dl",
+                    {},
+                    el("dt", { class: "eyebrow" }, "Appetizer"), el("dd", {}, r.appetizer),
+                    el("dt", { class: "eyebrow" }, "Entrée"), el("dd", {}, r.entree),
+                    el("dt", { class: "eyebrow" }, "Sides"), el("dd", {}, r.sides.join(" & "))
+                  )
+                : null
+            );
+          })
+        );
+        $("editBtn").hidden = data.closed;
+        show("done");
+      }
+
+      $("editBtn").addEventListener("click", renderForm);
+
+      /* ---------- demo backend (no endpoint, or ?demo) ---------- */
+      function demo(req) {
+        const party = [
+          { first: "John", last: "Smith", phone: "8881234567" },
+          { first: "Jane", last: "Doe", phone: "9991234444" },
+          { first: "Timmy", last: "Smith", phone: "" },
+        ];
+        const menu = {
+          appetizer: [
+            { name: "Lobster Bisque", description: "Gulf of Maine lobster, sherry, crème fraîche and chives." },
+            { name: "Heirloom Tomato Salad", description: "Burrata, basil oil and grilled sourdough." },
+          ],
+          entree: [
+            { name: "Seared Scallops", description: "Day-boat scallops with brown butter, lemon and capers." },
+            { name: "Filet Mignon", description: "Grass-fed beef tenderloin, red wine jus." },
+            { name: "Wild Mushroom Risotto", description: "Arborio rice, parmesan and fresh herbs. Vegetarian." },
+          ],
+          side: [
+            { name: "Roasted Fingerlings", description: "Garlic, rosemary and sea salt." },
+            { name: "Grilled Asparagus", description: "Lemon zest and shaved parmesan." },
+            { name: "Maine Corn Succotash", description: "Sweet corn, lima beans and cherry tomatoes." },
+            { name: "Honey-Glazed Carrots", description: "Thyme and a touch of brown butter." },
+          ],
+        };
+        const norm = (s) => String(s).replace(/[^a-zA-Z]/g, "").toLowerCase();
+        const key = (g) => norm(g.first) + "|" + norm(g.last);
+        const store = JSON.parse(sessionStorage.getItem("rsvp-demo") || "{}");
+        const found = party.some((g) => g.phone && g.phone === normPhone(req.phone) && norm(g.last) === norm(req.last));
+        return new Promise((resolve) =>
+          setTimeout(() => {
+            if (!found) return resolve({ ok: false, error: "not_found" });
+            if (req.action === "submit") {
+              for (const g of req.guests) store[g.key] = { ...g, updated: new Date().toISOString() };
+              sessionStorage.setItem("rsvp-demo", JSON.stringify(store));
+              return resolve({ ok: true });
+            }
+            resolve({
+              ok: true,
+              party: { guests: party.map((g) => ({ key: key(g), first: g.first, last: g.last, reply: store[key(g)] || null })) },
+              menu,
+              deadline: "2027-05-01T23:59:59-04:00",
+              closed: false,
+            });
+          }, 500)
+        );
+      }
+    </script>
+  </body>
+</html>
