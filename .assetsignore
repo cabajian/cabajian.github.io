@@ -1,0 +1,8 @@
+# Files Cloudflare should not serve when it uploads the repo root as the site.
+wrangler.jsonc
+.wrangler
+node_modules
+.git
+tools
+.gitignore
+.assetsignore
