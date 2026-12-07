@@ -92,3 +92,9 @@ yourself out while testing, run `resetLookupGuard` from the editor. Responses
 include only names and earlier answers, never phones or addresses. Guest-typed
 text that starts with `=`, `+`, `-` or `@` is stored as plain text so it can't
 run as a formula.
+
+## Previews before merging
+
+Cloudflare builds every push to a branch other than `main` as a preview
+version that isn't served on the live site, so you can try the RSVP page from
+that build's preview link before merging. Only `main` deploys to everyone.
