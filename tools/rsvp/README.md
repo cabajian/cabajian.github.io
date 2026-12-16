@@ -16,7 +16,7 @@ below without changing `CONFIG` in `Code.gs`.
 |---|---|
 | First Name, Last Name | Shown on the page; Last Name is half of sign-in |
 | Party | Everyone with the same Party replies together. Blank = a party of one |
-| Household Phone, Phone | Any number in either column signs the party in |
+| Phone | Any guest's number in this column signs their party in |
 | Wedding Day - RSVP | Written by the script: `YES` / `NO` |
 | Entree | Written by the script: the guest's entrée (one column per course guests choose; see Menu) |
 | Dietary Notes | Written by the script |

@@ -10,8 +10,8 @@
  *   { action: "submit", phone, last, message,
  *     guests: [{ key, attending, choices: { Entree: "…" }, dietary, plusOneName }] }
  *
- * Sign-in: a phone number from any guest in the party (Household Phone or
- * Phone column) plus the last name of anyone in that party. The reply then
+ * Sign-in: a phone number from any guest in the party (Phone column) plus
+ * the last name of anyone in that party. The reply then
  * covers the whole party.
  *
  * Replies are written straight onto each guest's row in the Guests tab
@@ -38,7 +38,7 @@ const CONFIG = {
     updated: "RSVP Updated",
   },
   // Every column listed here can hold a phone number that signs a guest in.
-  PHONE_COLS: ["Household Phone", "Phone"],
+  PHONE_COLS: ["Phone"],
 
   // Header names in the Menu tab. A course whose "Guests Choose" is Yes becomes
   // a pick-one question for each attending guest, saved to the Guests column
