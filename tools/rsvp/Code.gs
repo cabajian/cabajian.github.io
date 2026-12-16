@@ -51,7 +51,7 @@ const CONFIG = {
   PLUS_ONE_LAST: "Guest",
 
   // Replies can be changed until this moment; after it the page shows them read-only.
-  DEADLINE: "2027-05-01T23:59:59-04:00",
+  DEADLINE: "2027-04-01T23:59:59-04:00",
 
   // Crude brute-force guard: after this many failed lookups (from anyone)
   // within the window, lookups pause until the window passes.
