@@ -282,6 +282,7 @@
       .served li strong { display: block; font: 600 1.1rem/1.25 var(--serif); }
       .served li span { display: block; margin-top: 2px; font-size: 0.9rem; line-height: 1.5; color: var(--ink-soft); }
       .served li .eyebrow { margin-bottom: 4px; }
+      .served li span + strong, .served li strong + strong { margin-top: 12px; }
       .note-card { margin-top: 20px; }
 
       /* ============ SUMMARY ============ */
@@ -469,7 +470,7 @@
         const courses = choiceCourses().map((c) => label(c.name.toLowerCase()));
         lede.textContent =
           `Welcome, ${firstNames(guests)}! Let us know who can make it` +
-          (courses.length ? `, and choose ${joinNames(courses.map(article))} for each guest who's coming.` : ".");
+          (courses.length ? `, and pick ${joinNames(courses.map(article))} for each guest who's coming.` : ".");
         const replied = guests.some((g) => g.reply);
         $("replyNotice").textContent = replied
           ? `You can change your reply until ${fmtDate(data.deadline)}.`
@@ -481,25 +482,38 @@
         show("reply");
       }
 
-      // The dishes everyone gets, so guests know what comes with their pick.
+      // The dishes everyone gets, so guests know what comes with their pick
+      // and that there's nothing else to choose.
       function servedCard() {
         const courses = servedCourses();
         if (!courses.length) return [];
+        // "the salad", "both sides", "all three sides"
+        const words = ["", "", "both", "all three", "all four", "all five"];
+        const plural = (c) => label(c.name.toLowerCase()) + (c.dishes.length > 1 ? "s" : "");
+        const amount = (c) => (c.dishes.length > 1 ? `${words[c.dishes.length] || "all the"} ${plural(c)}` : `the ${plural(c)}`);
+        const picks = choiceCourses().map((c) => label(c.name.toLowerCase()));
+        const andJoin = (a) => (a.length < 3 ? a.join(" and ") : a.slice(0, -1).join(", ") + ", and " + a.at(-1));
         return [
           el(
             "section",
             { class: "card served", "aria-labelledby": "served-title" },
             el("p", { class: "eyebrow" }, "Dinner"),
             el("h2", { id: "served-title" }, "Served to everyone"),
-            choiceCourses().length
-              ? el("p", { class: "intro" }, `Alongside the ${joinNames(choiceCourses().map((c) => label(c.name.toLowerCase())))} each guest chooses below.`)
-              : null,
+            el(
+              "p",
+              { class: "intro" },
+              `Everyone gets ${andJoin(courses.map(amount))}` +
+                (picks.length ? `, so the only choice is ${andJoin(picks.map(article))} for each guest below.` : ".")
+            ),
             el(
               "ul",
               {},
-              courses.flatMap((c) =>
-                c.dishes.map((d) =>
-                  el("li", {}, el("p", { class: "eyebrow" }, label(c.name)), el("strong", {}, d.name), d.description ? el("span", {}, d.description) : null)
+              courses.map((c) =>
+                el(
+                  "li",
+                  {},
+                  el("p", { class: "eyebrow" }, c.dishes.length > 1 ? `${label(c.name)}s` : label(c.name)),
+                  c.dishes.flatMap((d) => [el("strong", {}, d.name), d.description ? el("span", {}, d.description) : null])
                 )
               )
             )
