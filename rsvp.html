@@ -402,7 +402,7 @@
         names.length < 3 ? names.join(" & ") : names.slice(0, -1).join(", ") + " & " + names.at(-1);
       const firstNames = (guests) => joinNames(guests.filter((g) => !g.plusOne).map((g) => g.first));
       const fmtDate = (iso) =>
-        new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+        new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
       const choiceCourses = () => data.menu.courses.filter((c) => c.choose);
       const servedCourses = () => data.menu.courses.filter((c) => !c.choose);
       // Menu tab says "Entree"; guests read "Entrée".
