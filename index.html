@@ -106,6 +106,8 @@
         transition: background 0.2s ease, color 0.2s ease;
       }
       .btn:hover { background: var(--navy); color: #fff; }
+      .btn.primary { background: var(--navy); color: #fff; }
+      .btn.primary:hover { background: var(--navy-deep, #102c47); }
       .btn svg { width: 16px; height: 16px; }
       a:focus-visible { outline: 2px solid var(--slate); outline-offset: 3px; }
 
@@ -241,6 +243,7 @@
         color: var(--ink-soft);
         text-wrap: balance;
       }
+      .details .rsvp { margin-top: 24px; display: flex; justify-content: center; }
       .details .cal-label { margin-top: 26px; text-align: center; }
       .details .actions { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
@@ -486,7 +489,8 @@
             <div><dt class="eyebrow">When</dt><dd>June 12, 2027<small>Saturday afternoon</small></dd></div>
             <div><dt class="eyebrow">Where</dt><dd>Old Port<small>Portland, Maine</small></dd></div>
           </dl>
-          <p class="soon">The schedule, travel tips and RSVP will be here in 2027. Formal invitation to follow.</p>
+          <p class="soon">The schedule and travel tips will be here in 2027. Formal invitation to follow.</p>
+          <p class="rsvp"><a class="btn primary" href="rsvp.html">RSVP</a></p>
           <p class="eyebrow cal-label">Add to calendar</p>
           <p class="actions">
             <a class="btn" href="assets/wedding.ics">Apple / Outlook</a>
