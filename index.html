@@ -27,7 +27,8 @@
     <style>
       /* A full-screen photo that dissolves into the page beneath the names,
          a sea-glass countdown banner, the date and place, and the gallery.
-         The schedule, travel, RSVP and registry come later. Mobile first;
+         The day's schedule, the RSVP button and an FAQ follow; travel and
+         registry come later. Mobile first;
          from 1600px wide the layout stops growing and the hero photo's edges
          blur out to the sides of the screen. Design explorations live in
          mockups/. */
@@ -243,7 +244,78 @@
         color: var(--ink-soft);
         text-wrap: balance;
       }
-      .details .rsvp { margin-top: 24px; display: flex; justify-content: center; }
+      /* The day: a short timeline under the When/Where card. */
+      .day { max-width: 760px; margin: 40px auto 0; }
+      .day-title { text-align: center; }
+      .timeline { margin: 18px 0 0; padding: 0; list-style: none; }
+      .timeline li {
+        display: grid;
+        grid-template-columns: 5.5rem 1fr;
+        gap: 16px;
+        padding: 18px 4px;
+        border-top: 1px solid var(--rule);
+      }
+      .timeline li:last-child { border-bottom: 1px solid var(--rule); }
+      .timeline time {
+        font: 600 0.78rem/1.6 var(--sans);
+        letter-spacing: 0.12em;
+        color: var(--slate);
+        white-space: nowrap;
+      }
+      .timeline strong { display: block; font: 500 1.25rem/1.25 var(--serif); }
+      .timeline span { display: block; margin-top: 4px; font: 500 0.95rem/1.5 var(--sans); color: var(--ink-soft); }
+      .soon {
+        max-width: 30rem;
+        margin: 28px auto 0;
+        text-align: center;
+        font: 500 1rem/1.6 var(--sans);
+        color: var(--ink-soft);
+        text-wrap: balance;
+      }
+      .details .rsvp { margin-top: 28px; display: flex; justify-content: center; }
+      .btn.lg {
+        padding: 22px 64px;
+        min-width: min(100%, 320px);
+        font-size: 0.95rem;
+        letter-spacing: 0.24em;
+        box-shadow: 0 14px 30px -18px rgba(23, 58, 92, 0.7);
+      }
+
+      /* ============ FAQ ============ */
+      /* Native <details> dropdowns, so they work without script. */
+      .faq-list { max-width: 760px; margin: 0 auto; }
+      .faq-list details { border-top: 1px solid var(--rule); }
+      .faq-list details:last-child { border-bottom: 1px solid var(--rule); }
+      .faq-list summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding: 22px 4px;
+        cursor: pointer;
+        list-style: none;
+        font: 500 1.2rem/1.3 var(--serif);
+        color: var(--navy);
+      }
+      .faq-list summary::-webkit-details-marker { display: none; }
+      .faq-list summary::after {
+        content: "";
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border-right: 1.5px solid var(--navy);
+        border-bottom: 1.5px solid var(--navy);
+        transform: translateY(-3px) rotate(45deg);
+        transition: transform 0.2s ease;
+      }
+      .faq-list details[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+      .faq-list summary:focus-visible { outline: 2px solid var(--slate); outline-offset: 3px; }
+      .faq-list details p {
+        padding: 0 4px 22px;
+        font: 500 1rem/1.6 var(--sans);
+        color: var(--ink-soft);
+      }
+      .faq-list details a { color: var(--navy); }
       .details .cal-label { margin-top: 26px; text-align: center; }
       .details .actions { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
@@ -489,7 +561,33 @@
             <div><dt class="eyebrow">When</dt><dd>June 12, 2027<small>Saturday afternoon</small></dd></div>
             <div><dt class="eyebrow">Where</dt><dd>Old Port<small>Portland, Maine</small></dd></div>
           </dl>
-          <p class="soon">The schedule and travel tips will be here in 2027. Formal invitation to follow.</p>
+          <div class="day">
+            <h3 class="eyebrow day-title">The day</h3>
+            <ol class="timeline">
+              <li>
+                <time>3:00 PM</time>
+                <div><strong>Meet at the dock</strong><span>Portland Schooner Co., Maine State Pier, 56 Commercial St</span></div>
+              </li>
+              <li>
+                <time>3:30 PM</time>
+                <div><strong>Ceremony on the dock</strong><span>Then we all board and set sail at 3:45.</span></div>
+              </li>
+              <li>
+                <time>5:15 PM</time>
+                <div><strong>Back at the pier</strong><span>The boat docks where we started.</span></div>
+              </li>
+              <li>
+                <time>5:30 PM</time>
+                <div><strong>Reception at R&iacute; R&aacute;</strong><span>R&iacute; R&aacute; Irish Pub, 72 Commercial St, just up the street. We'll join you around 6 after a few photos.</span></div>
+              </li>
+              <li>
+                <time>10:00 PM</time>
+                <div><strong>Out in Old Port</strong><span>The reception wraps up. Anyone who wants to keep going can join us bar hopping in Old Port.</span></div>
+              </li>
+            </ol>
+          </div>
+          <p class="soon">Formal invitation to follow.</p>
+          <p class="rsvp"><a class="btn primary lg" href="rsvp.html">RSVP</a></p>
           <p class="eyebrow cal-label">Add to calendar</p>
           <p class="actions">
             <a class="btn" href="assets/wedding.ics">Apple / Outlook</a>
@@ -502,6 +600,41 @@
               Google Calendar
             </a>
           </p>
+        </div>
+      </section>
+
+      <section class="block faq" aria-labelledby="faq-title">
+        <div class="reveal">
+          <div class="heading">
+            <p class="eyebrow">Good to know</p>
+            <h2 id="faq-title">Questions &amp; <span class="script">Answers</span></h2>
+          </div>
+          <div class="faq-list">
+            <details>
+              <summary>What should I wear?</summary>
+              <p>Smart casual.</p>
+            </details>
+            <details>
+              <summary>What will the weather be like?</summary>
+              <p>Part of the day is out on the water, so bring a jacket just in case.</p>
+            </details>
+            <details>
+              <summary>Where do I go first?</summary>
+              <p>Portland Schooner Co. at the Maine State Pier, 56 Commercial St, by 3:00 PM. The ceremony is on the dock at 3:30, and we set sail at 3:45.</p>
+            </details>
+            <details>
+              <summary>How do I get to the reception?</summary>
+              <p>R&iacute; R&aacute; Irish Pub is at 72 Commercial St, just up the street from the pier. Everyone heads over at about 5:30, once the boat is back.</p>
+            </details>
+            <details>
+              <summary>What's for dinner?</summary>
+              <p>Everyone gets the salad and both sides. You choose your entr&eacute;e when you RSVP: Baked Salmon, Chicken Piccada or Prime Rib.</p>
+            </details>
+            <details>
+              <summary>When should I RSVP?</summary>
+              <p>By April 1, 2027, on the <a href="rsvp.html">RSVP page</a>. You can change your reply until then.</p>
+            </details>
+          </div>
         </div>
       </section>
 
