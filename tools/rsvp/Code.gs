@@ -25,6 +25,7 @@ const CONFIG = {
   GUESTS_SHEET: "Guests",
   MENU_SHEET: "Menu",
   LOG_SHEET: "RSVP Log",
+  GUARD_SHEET: "Guard Log", // one row a day: failed lookups and pauses
 
   // Header names in the Guests tab. Matching ignores case, spaces, accents and
   // punctuation, so "Entrée" and "Entree" are the same column.
@@ -60,6 +61,8 @@ const CONFIG = {
 
   MAX_TEXT: 500, // longest dietary note / message we keep
 };
+
+const GUARD_HEADERS = ["Date", "Failed lookups", "Pauses", "Last pause started"];
 
 const LOG_HEADERS = [
   "Timestamp", "Party", "First Name", "Last Name", "Attending", "Meal",
@@ -377,7 +380,58 @@ function tooManyFails_() {
 
 function noteFail_() {
   const cache = CacheService.getScriptCache();
-  cache.put("rsvp_fails", String(Number(cache.get("rsvp_fails") || 0) + 1), CONFIG.FAIL_WINDOW_SECONDS);
+  const fails = Number(cache.get("rsvp_fails") || 0) + 1;
+  cache.put("rsvp_fails", String(fails), CONFIG.FAIL_WINDOW_SECONDS);
+  // The fail that reaches the limit starts a pause; once paused, no more fails
+  // are counted, so each pause is tallied once.
+  try {
+    tallyFail_(fails === CONFIG.MAX_FAILS);
+  } catch (err) {
+    console.error(err); // the tally is a nice-to-have; never fail a lookup over it
+  }
+}
+
+// Adds one failed lookup (and a pause, if this one started it) to today's row
+// in the Guard Log tab, in the script's time zone. A steady stream of pauses
+// day after day means something is guessing; a few failed lookups a day are
+// guests mistyping.
+function tallyFail_(paused) {
+  const lock = LockService.getDocumentLock();
+  if (!lock.tryLock(3000)) return;
+  try {
+    const sheet = ensureGuardLog_();
+    const tz = Session.getScriptTimeZone();
+    const now = new Date();
+    const today = Utilities.formatDate(now, tz, "yyyy-MM-dd");
+    let row = sheet.getLastRow();
+    const last = row < 2 ? "" : sheet.getRange(row, 1).getValues()[0][0];
+    const lastDay = last instanceof Date ? Utilities.formatDate(last, tz, "yyyy-MM-dd") : String(last).replace(/^'/, "");
+    if (row < 2 || lastDay !== today) {
+      sheet.appendRow(["'" + today, 0, 0, ""]);
+      row = sheet.getLastRow();
+    }
+    const range = sheet.getRange(row, 2, 1, 3);
+    const v = range.getValues()[0];
+    range.setValues([[
+      Number(v[0] || 0) + 1,
+      Number(v[1] || 0) + (paused ? 1 : 0),
+      paused ? "'" + Utilities.formatDate(now, tz, "h:mm a") : v[2],
+    ]]);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function ensureGuardLog_() {
+  const ss = SpreadsheetApp.getActive();
+  let sheet = ss.getSheetByName(CONFIG.GUARD_SHEET);
+  if (!sheet) sheet = ss.insertSheet(CONFIG.GUARD_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(GUARD_HEADERS);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, GUARD_HEADERS.length).setFontWeight("bold");
+  }
+  return sheet;
 }
 
 /* ---------------- manual checks (run from the Apps Script editor) ---------------- */
@@ -385,7 +439,7 @@ function noteFail_() {
 // Run once after pasting the script (it also brings up the permissions prompt).
 // Lists every party and who in it can sign in, then anything in the sheet that
 // needs fixing before invitations go out. Changes nothing except creating the
-// RSVP Log tab if it's missing.
+// RSVP Log and Guard Log tabs if they're missing.
 function checkSetup() {
   const guests = readGuests_();
   const menu = readMenu_();
@@ -436,6 +490,7 @@ function checkSetup() {
   console.log("Deadline: " + CONFIG.DEADLINE + (isClosed_() ? " (already passed!)" : ""));
 
   ensureLog_();
+  ensureGuardLog_();
   console.log(problems.length ? "Needs attention:\n- " + problems.join("\n- ") : "All good.");
 }
 
