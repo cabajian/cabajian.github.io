@@ -55,6 +55,10 @@ entrée counts for the caterer, parties still to reply, and dietary notes.
 meal, dietary notes, plus-one name and the party's note to the couple). It's the
 history; Guests always holds the latest answer.
 
+**Guard Log**: one row a day with the number of failed lookups, how many
+15-minute pauses the guard started (see Abuse guard) and when the last one
+began. The script adds the tab the first time it needs it.
+
 ## Deploy
 
 1. Open the Guest List sheet → **Extensions → Apps Script**.
@@ -88,7 +92,11 @@ Version: New version → Deploy** so the `/exec` URL stays the same.
 Lookups need a phone number and a last name from the same party, and failures
 are counted across everyone: after 40 in 15 minutes, lookups pause until
 things go quiet (`CONFIG.MAX_FAILS`, `CONFIG.FAIL_WINDOW_SECONDS`). If you lock
-yourself out while testing, run `resetLookupGuard` from the editor. Responses
+yourself out while testing, run `resetLookupGuard` from the editor. The
+Guard Log tab counts failed lookups and pauses per day, so you can see whether
+something keeps tripping the guard. Apps Script never sees who is calling (no
+IP address), so the guard can't block one caller; that would need a proxy in
+front of the script, such as a route on the site's Cloudflare Worker. Responses
 include only names and earlier answers, never phones or addresses. Guest-typed
 text that starts with `=`, `+`, `-` or `@` is stored as plain text so it can't
 run as a formula.
